@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Price Alarms",
+  "version": "1.0.0",
+  "description": "Sound alarms on Hyperliquid prices. Runs in the background, no tab needed.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "alarms", "offscreen", "notifications", "tts"],
+  "host_permissions": ["https://api.hyperliquid.xyz/*"],
+  "background": { "service_worker": "sw.js" },
+  "action": {
+    "default_title": "Price Alarms",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }
+  },
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }
+}
