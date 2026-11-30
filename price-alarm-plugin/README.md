@@ -15,7 +15,7 @@ Each alarm fires once and switches itself off, so a price sitting on a level pro
 
 1. Download this folder to a permanent place on your machine.
 2. Open `chrome://extensions` and switch on Developer mode.
-3. Click Load unpacked and select the `price-alarms-chrome-extension` folder.
+3. Click Load unpacked and select the `price-alarm-plugin` folder.
 4. Click the bell in the toolbar and press Test sound.
 
 ## Limits
