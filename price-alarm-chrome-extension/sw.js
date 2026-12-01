@@ -53,6 +53,11 @@ function connect() {
   sock.onerror = () => { try { sock.close(); } catch (e) {} };
 }
 
+function resolveMarket(m) {
+  if (!m || mids.hasOwnProperty(m)) return m;
+  const want = String(m).toLowerCase();
+  return Object.keys(mids).find((k) => k.toLowerCase() === want || k.toLowerCase() === "xyz:" + want) || m;
+}
 function hit(a) {
   const p = mids[a.market];
   if (p == null || isNaN(p)) return false;
@@ -167,15 +172,23 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         live: !!lastMsg && Date.now() - lastMsg < 15000,
         markets: msg.wantMarkets ? Object.keys(mids).filter((k) => k[0] !== "@").sort() : undefined
       });
-    } else if (msg.type === "setAlarms") {
-      const before = new Map(alarms.map((a) => [a.id, a]));
-      alarms = msg.alarms;
-      for (const a of alarms) {
-        if (!mids.hasOwnProperty(a.market)) {
-          const want = a.market.toLowerCase();
-          const found = Object.keys(mids).find((k) => k.toLowerCase() === want || k.toLowerCase() === "xyz:" + want);
-          if (found) a.market = found;
+    } else if (msg.type === "op") {
+      // Each change names one alarm and is applied to the current list here,
+      // so a panel holding an out-of-date copy can never undo another change.
+      const op = msg.op;
+      if (op.kind === "add" && op.alarm) {
+        alarms.push(Object.assign({ on: true, fired: false }, op.alarm, { market: resolveMarket(op.alarm.market) }));
+      } else if (op.kind === "update") {
+        const a = alarms.find((x) => x.id === op.id);
+        if (a) {
+          const patch = op.patch || {};
+          if ("on" in patch) a.on = !!patch.on;
+          if ("dir" in patch) a.dir = patch.dir === "below" ? "below" : "above";
+          if ("price" in patch && isFinite(patch.price) && patch.price > 0) a.price = Number(patch.price);
+          if (a.on) a.fired = false;
         }
+      } else if (op.kind === "delete") {
+        alarms = alarms.filter((x) => x.id !== op.id);
       }
       await save();
       check();

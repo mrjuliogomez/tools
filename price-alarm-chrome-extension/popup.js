@@ -1,6 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-let alarms = [], prices = {}, gotMarkets = false, sig = "";
+let alarms = [], prices = {}, gotMarkets = false, sig = "", seq = 0;
 
 function send(msg) { return new Promise((res) => chrome.runtime.sendMessage(msg, (r) => { void chrome.runtime.lastError; res(r || {}); })); }
 function uid() { return Math.random().toString(36).slice(2, 10); }
@@ -9,11 +9,17 @@ function fmt(n) {
   const d = n >= 1000 ? 1 : n >= 10 ? 3 : 5;
   return n.toLocaleString("en-US", { maximumFractionDigits: d });
 }
-async function push() { const r = await send({ type: "setAlarms", alarms }); if (r.alarms) alarms = r.alarms; sig = ""; await refresh(); }
+async function op(o) {
+  seq++;
+  const r = await send({ type: "op", op: o });
+  if (r.alarms) { alarms = r.alarms; sig = JSON.stringify(alarms); render(); }
+  seq++;
+}
 
 async function refresh() {
+  const mine = seq;
   const s = await send({ type: "state", wantMarkets: !gotMarkets });
-  if (!s.alarms) return;
+  if (!s.alarms || mine !== seq) return;
   prices = s.prices || {};
   const pill = $("feedPill");
   pill.className = "pill " + (s.live ? "ok" : "bad");
@@ -43,7 +49,7 @@ function render() {
     const sw = document.createElement("label"); sw.className = "switch";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = a.on;
     cb.setAttribute("aria-label", "Alarm on or off for " + a.market);
-    cb.onchange = () => { a.on = cb.checked; if (a.on) a.fired = false; push(); };
+    cb.onchange = () => { op({ kind: "update", id: a.id, patch: { on: cb.checked } }); };
     sw.append(cb, document.createElement("span"));
 
     const mk = document.createElement("div");
@@ -56,15 +62,15 @@ function render() {
     const sel = document.createElement("select"); sel.setAttribute("aria-label", "Direction for " + a.market);
     for (const [v, t] of [["above", "at or above"], ["below", "at or below"]]) { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
     sel.value = a.dir;
-    sel.onchange = () => { a.dir = sel.value; a.fired = false; sel.blur(); push(); };
+    sel.onchange = () => { sel.blur(); op({ kind: "update", id: a.id, patch: { dir: sel.value } }); };
     const inp = document.createElement("input"); inp.type = "number"; inp.step = "any"; inp.min = "0"; inp.value = a.price;
     inp.setAttribute("aria-label", "Alarm price for " + a.market);
-    inp.onchange = () => { const v = parseFloat(inp.value); if (isNaN(v) || v <= 0) { inp.value = a.price; return; } a.price = v; a.fired = false; inp.blur(); push(); };
+    inp.onchange = () => { const v = parseFloat(inp.value); if (isNaN(v) || v <= 0) { inp.value = a.price; return; } inp.blur(); op({ kind: "update", id: a.id, patch: { price: v } }); };
     cond.append(sel, inp);
 
     const del = document.createElement("button"); del.className = "ghost"; del.textContent = "Delete";
     del.setAttribute("aria-label", "Delete alarm for " + a.market);
-    del.onclick = () => { alarms = alarms.filter((x) => x.id !== a.id); push(); };
+    del.onclick = () => { op({ kind: "delete", id: a.id }); };
 
     row.append(sw, mk, cond, del);
     list.appendChild(row);
@@ -85,9 +91,8 @@ $("addForm").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const market = $("mkt").value.trim(), price = parseFloat($("px").value);
   if (!market || isNaN(price) || price <= 0) return;
-  alarms.push({ id: uid(), market, dir: $("dir").value, price, on: true, fired: false });
   $("px").value = "";
-  push();
+  op({ kind: "add", alarm: { id: uid(), market, dir: $("dir").value, price } });
 });
 $("silence").addEventListener("click", async () => { await send({ type: "silence" }); refresh(); });
 $("testBtn").addEventListener("click", () => send({ type: "test" }));
