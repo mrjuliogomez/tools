@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Price Alarms",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sound alarms on Hyperliquid prices. Runs in the background, no tab needed.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "alarms", "offscreen", "notifications", "tts"],

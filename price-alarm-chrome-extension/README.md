@@ -30,3 +30,10 @@ It warns and does nothing else, it places no orders and holds no account access.
 | `sw.js` | Background worker holding the price stream, the alarm checks and the watchdog |
 | `popup.html`, `popup.js` | The toolbar panel |
 | `offscreen.html`, `offscreen.js` | Generates and loops the siren |
+
+## Changes
+
+| Version | Change |
+|---|---|
+| 1.0.1 | Fixes an alarm that had been switched off turning itself back on. The panel used to send its whole copy of the alarm list on every click, so an out-of-date copy could undo a recent change. Each click now sends only the one change it makes. |
+| 1.0.0 | First release. |
