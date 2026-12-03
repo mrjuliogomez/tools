@@ -1,6 +1,6 @@
 # Price Alarms
 
-A Chrome extension that watches live market prices on [Hyperliquid](https://hyperliquid.xyz) and sounds a looping siren when a price crosses a level you set. It runs in the background with no tab open, and a bell icon in the toolbar opens the panel where you add, edit, pause and delete alarms.
+A Chrome extension that watches live market prices on [Hyperliquid](https://hyperliquid.xyz) and sounds a looping siren when a price crosses a level you set. It runs in the background with no tab open, and a bell icon in the toolbar opens a small window where you add, edit, pause and delete alarms. You can drag the window anywhere and resize it from a corner, and the contents scale with it. It reopens where you left it.
 
 ## What it does
 
@@ -28,12 +28,13 @@ It warns and does nothing else, it places no orders and holds no account access.
 |---|---|
 | `manifest.json` | Extension definition and permissions |
 | `sw.js` | Background worker holding the price stream, the alarm checks and the watchdog |
-| `popup.html`, `popup.js` | The toolbar panel |
+| `popup.html`, `popup.js` | The alarm window |
 | `offscreen.html`, `offscreen.js` | Generates and loops the siren |
 
 ## Changes
 
 | Version | Change |
 |---|---|
+| 1.1.0 | The panel now opens as its own window instead of a drop-down under the toolbar icon. You can drag it anywhere, it stays open while you click the page, and it reopens where you left it. Dragging a corner scales the whole window, down to about 200px wide. Each alarm now shows the ticker on one line with its controls and the live price on a single smaller line below. Text is smaller and every box is the same height. Fixes the alarm box shrinking for a moment when you flip its switch. |
 | 1.0.1 | Fixes an alarm that had been switched off turning itself back on. The panel used to send its whole copy of the alarm list on every click, so an out-of-date copy could undo a recent change. Each click now sends only the one change it makes. |
 | 1.0.0 | First release. |

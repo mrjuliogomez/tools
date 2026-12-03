@@ -207,3 +207,19 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   })();
   return true;
 });
+
+const WIN_URL = chrome.runtime.getURL("popup.html");
+async function alarmWindowId() {
+  const c = await chrome.runtime.getContexts({ contextTypes: ["TAB"], documentUrls: [WIN_URL] });
+  return c.length ? c[0].windowId : null;
+}
+chrome.action.onClicked.addListener(async () => {
+  const id = await alarmWindowId();
+  if (id != null) { chrome.windows.update(id, { focused: true }); return; }
+  const { winPos } = await chrome.storage.local.get("winPos");
+  const pos = winPos || { left: 80, top: 160 };
+  chrome.windows.create({ url: "popup.html", type: "popup", width: pos.width || 440, height: 360, left: pos.left, top: pos.top, focused: true });
+});
+chrome.windows.onBoundsChanged.addListener(async (w) => {
+  if (w.id === (await alarmWindowId())) chrome.storage.local.set({ winPos: { left: w.left, top: w.top, width: w.width } });
+});
