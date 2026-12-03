@@ -40,7 +40,7 @@ async function refresh() {
 function render() {
   const list = $("list");
   list.innerHTML = "";
-  if (!alarms.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No alarms yet. Add one above."; list.appendChild(e); return; }
+  if (!alarms.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "No alarms yet. Add one above."; list.appendChild(e); fit(); return; }
   for (const a of alarms) {
     const row = document.createElement("div");
     row.className = "row" + (a.on ? "" : " off") + (a.fired ? " fired" : "");
@@ -52,11 +52,9 @@ function render() {
     cb.onchange = () => { op({ kind: "update", id: a.id, patch: { on: cb.checked } }); };
     sw.append(cb, document.createElement("span"));
 
-    const mk = document.createElement("div");
     const nm = document.createElement("div"); nm.className = "mkt"; nm.textContent = a.market;
+    if (a.fired) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "TRIGGERED"; nm.appendChild(t); }
     const sub = document.createElement("div"); sub.className = "sub";
-    mk.append(nm, sub);
-    if (a.fired) { const t = document.createElement("div"); t.className = "tag"; t.textContent = "TRIGGERED"; mk.appendChild(t); }
 
     const cond = document.createElement("div"); cond.className = "cond";
     const sel = document.createElement("select"); sel.setAttribute("aria-label", "Direction for " + a.market);
@@ -72,9 +70,13 @@ function render() {
     del.setAttribute("aria-label", "Delete alarm for " + a.market);
     del.onclick = () => { op({ kind: "delete", id: a.id }); };
 
-    row.append(sw, mk, cond, del);
+    const line = document.createElement("div"); line.className = "line";
+    line.append(sw, nm, cond, del);
+    row.append(line, sub);
     list.appendChild(row);
   }
+  paint();
+  fit();
 }
 function paint() {
   for (const a of alarms) {
@@ -96,6 +98,31 @@ $("addForm").addEventListener("submit", (ev) => {
 });
 $("silence").addEventListener("click", async () => { await send({ type: "silence" }); refresh(); });
 $("testBtn").addEventListener("click", () => send({ type: "test" }));
+
+let fitQueued = false, settleTimer = 0;
+function zoomNow() {
+  const z = Math.max(0.45, Math.min(2.5, window.innerWidth / 440));
+  document.body.style.transform = "scale(" + z + ")";
+  return z;
+}
+function settle() {
+  const want = Math.ceil(document.body.offsetHeight * zoomNow());
+  if (!chrome.windows || Math.abs(window.innerHeight - want) <= 2) return;
+  chrome.windows.getCurrent((w) => {
+    if (w && w.type === "popup") chrome.windows.update(w.id, { height: want + (window.outerHeight - window.innerHeight) });
+  });
+}
+function fit() {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => { fitQueued = false; settle(); });
+}
+window.addEventListener("resize", () => {
+  zoomNow();
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(settle, 300);
+});
+new ResizeObserver(fit).observe(document.body);
 
 refresh();
 setInterval(refresh, 1000);
