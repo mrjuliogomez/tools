@@ -53,8 +53,10 @@ function render() {
     sw.append(cb, document.createElement("span"));
 
     const nm = document.createElement("div"); nm.className = "mkt"; nm.textContent = a.market;
-    if (a.fired) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "TRIGGERED"; nm.appendChild(t); }
-    const sub = document.createElement("div"); sub.className = "sub";
+    const foot = document.createElement("div"); foot.className = "foot";
+    if (a.fired) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "TRIGGERED"; foot.appendChild(t); }
+    const sub = document.createElement("span"); sub.className = "sub";
+    foot.appendChild(sub);
 
     const cond = document.createElement("div"); cond.className = "cond";
     const sel = document.createElement("select"); sel.setAttribute("aria-label", "Direction for " + a.market);
@@ -72,7 +74,7 @@ function render() {
 
     const line = document.createElement("div"); line.className = "line";
     line.append(sw, nm, cond, del);
-    row.append(line, sub);
+    row.append(line, foot);
     list.appendChild(row);
   }
   paint();
@@ -105,8 +107,10 @@ function zoomNow() {
   document.body.style.transform = "scale(" + z + ")";
   return z;
 }
+const EMBED = location.search.indexOf("embed=1") !== -1;
 function settle() {
   const want = Math.ceil(document.body.offsetHeight * zoomNow());
+  if (EMBED) { parent.postMessage({ paHeight: want }, "*"); return; }
   if (!chrome.windows || Math.abs(window.innerHeight - want) <= 2) return;
   chrome.windows.getCurrent((w) => {
     if (w && w.type === "popup") chrome.windows.update(w.id, { height: want + (window.outerHeight - window.innerHeight) });
@@ -118,6 +122,7 @@ function fit() {
   requestAnimationFrame(() => { fitQueued = false; settle(); });
 }
 window.addEventListener("resize", () => {
+  if (EMBED) { settle(); return; }
   zoomNow();
   clearTimeout(settleTimer);
   settleTimer = setTimeout(settle, 300);
